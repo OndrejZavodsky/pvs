@@ -4,26 +4,57 @@
 #include <cinttypes>
 #include <cstdint>
 
-void receiverTask(void *) {
-  while (true) {
-    const uint32_t count = ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-    ESP_LOGI("RECEIVER", "Received count=%" PRIu32, count);
-  }
-}
+constexpr UBaseType_t CAPACITY = 5;
+constexpr uint32_t PRODUCER_MS = 500;
+constexpr uint32_t CONSUMER_MS = 0;
+constexpr TickType_t SEND_TIMEOUT = 0;
 
-void senderTask(void *parameter) {
-  const auto receiver = static_cast<TaskHandle_t>(parameter);
+void producerTask(void *parameter) {
+  const auto queue = static_cast<QueueHandle_t>(parameter);
+  uint32_t value = 0, failed = 0;
   TickType_t wake = xTaskGetTickCount();
   while (true) {
-    xTaskDelayUntil(&wake, pdMS_TO_TICKS(1000));
-    ESP_LOGI("SENDER", "Sending signal");
-    xTaskNotifyGive(receiver);
+    xTaskDelayUntil(&wake, pdMS_TO_TICKS(PRODUCER_MS));
+    ++value;
+    if (xQueueSend(queue, &value, SEND_TIMEOUT) == pdPASS) {
+      ESP_LOGI("PRODUCER", "Sent value=%" PRIu32, value);
+    } else {
+      ++failed;
+      ESP_LOGW("PRODUCER", "DROP value=%" PRIu32 " failed=%" PRIu32, value,
+               failed);
+    }
   }
 }
 
+void consumerTask(void *parameter) {
+  const auto queue = static_cast<QueueHandle_t>(parameter);
+  uint32_t value = 0;
+  while (true) {
+    if (xQueueReceive(queue, &value, portMAX_DELAY) == pdPASS) {
+      ESP_LOGI("CONSUMER", "Received value=%" PRIu32, value);
+      if (CONSUMER_MS > 0) {
+        vTaskDelay(pdMS_TO_TICKS(CONSUMER_MS));
+      }
+    }
+  }
+}
 extern "C" void app_main() {
-  TaskHandle_t receiver = nullptr;
-  xTaskCreate(receiverTask, "receiver", 4096, nullptr, 3, &receiver);
-  xTaskCreate(senderTask, "sender", 4096, receiver, 2, nullptr);
-  xTaskNotifyGive(receiver);
+  const QueueHandle_t queue = xQueueCreate(CAPACITY, sizeof(uint32_t));
+  if (queue == nullptr) {
+    ESP_LOGE("MAIN", "Queue creation failed");
+    return;
+  }
+  TaskHandle_t consumer = nullptr;
+  if (xTaskCreate(consumerTask, "Consumer", 4096, queue, 3, &consumer) !=
+      pdPASS) {
+    vQueueDelete(queue);
+    ESP_LOGE("MAIN", "Consumer creation failed");
+    return;
+  }
+  if (xTaskCreate(producerTask, "Producer", 4096, queue, 2, nullptr) !=
+      pdPASS) {
+    vTaskDelete(consumer);
+    vQueueDelete(queue);
+    ESP_LOGE("MAIN", "Producer creation failed");
+  }
 }
