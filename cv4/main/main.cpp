@@ -6,7 +6,7 @@
 
 constexpr UBaseType_t CAPACITY = 5;
 constexpr uint32_t PRODUCER_MS = 500;
-constexpr uint32_t CONSUMER_MS = 0;
+constexpr uint32_t CONSUMER_MS = 1000;
 constexpr TickType_t SEND_TIMEOUT = 0;
 
 void producerTask(void *parameter) {
