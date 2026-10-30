@@ -1,49 +1,56 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/projdefs.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
-constexpr int ITERATIONS = 100;
-static int counter = 0;
-static TaskHandle_t mainTask;
+struct SharedData {
+  int sequence = 0;
+  int value = 0;
+};
+constexpr int SAMPLES = 20;
+static SharedData shared;
 static SemaphoreHandle_t mutex;
+static TaskHandle_t mainTask;
 
-void workerTask(void *) {
-  for (int i = 0; i < ITERATIONS; ++i) {
+void writerTask(void *) {
+  for (int i = 1; i <= SAMPLES; ++i) {
+    const int newValue = 2 * i;
     if (xSemaphoreTake(mutex, portMAX_DELAY) == pdTRUE) {
-      int value = counter;
-      vTaskDelay(1);
-      counter = value + 1;
+      shared.sequence = i;
+      shared.value = newValue;
       xSemaphoreGive(mutex);
     }
+    vTaskDelay(pdMS_TO_TICKS(20));
+  }
+  xTaskNotifyGive(mainTask);
+  vTaskDelete(nullptr);
+}
+
+void readerTask(void *) {
+  for (int sample = 1; sample <= SAMPLES; ++sample) {
+    if (xSemaphoreTake(mutex, portMAX_DELAY) == pdTRUE) {
+      const SharedData snapshot = shared;
+      xSemaphoreGive(mutex);
+      if (snapshot.value == 2 * snapshot.sequence) {
+        ESP_LOGI("READER", "sample=%d sequence=%d value=%d OK", sample,
+                 snapshot.sequence, snapshot.value);
+      } else {
+        ESP_LOGI("READER", "sample=%d sequence=%d value=%d ERROR", sample,
+                 snapshot.sequence, snapshot.value);
+      }
+    }
+    vTaskDelay(pdMS_TO_TICKS(30));
   }
   xTaskNotifyGive(mainTask);
   vTaskDelete(nullptr);
 }
 
 extern "C" void app_main() {
-  mainTask = xTaskGetCurrentTaskHandle();
   mutex = xSemaphoreCreateMutex();
-  if (mutex == nullptr) {
-    ESP_LOGE("MAIN", "Mutex creation failed");
-    return;
-  }
-  const BaseType_t a =
-      xTaskCreate(workerTask, "WorkerA", 4096, nullptr, 2, nullptr);
-  const BaseType_t b =
-      xTaskCreate(workerTask, "WorkerB", 4096, nullptr, 2, nullptr);
-  if (a != pdPASS || b != pdPASS) {
-    ESP_LOGE("MAIN", "Task creation failed");
-    if (a == pdPASS) {
-      ulTaskNotifyTake(pdFALSE, portMAX_DELAY);
-    }
-    if (b == pdPASS) {
-      ulTaskNotifyTake(pdFALSE, portMAX_DELAY);
-    }
-    vSemaphoreDelete(mutex);
-    return;
-  }
+  mainTask = xTaskGetCurrentTaskHandle();
+  xTaskCreate(writerTask, "writer", 2048, nullptr, 1, nullptr);
+  xTaskCreate(readerTask, "reader", 2048, nullptr, 1, nullptr);
   ulTaskNotifyTake(pdFALSE, portMAX_DELAY);
   ulTaskNotifyTake(pdFALSE, portMAX_DELAY);
-  ESP_LOGI("RESULT", "counter=%d expected=%d", counter, 2 * ITERATIONS);
   vSemaphoreDelete(mutex);
 }
