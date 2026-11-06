@@ -1,5 +1,7 @@
 #include "Button.hpp"
 #include "esp_err.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 Button::Button(gpio_num_t pin) : pin_(pin) {}
 void Button::configure() {
   gpio_config_t cfg = {};
@@ -12,3 +14,22 @@ void Button::configure() {
 }
 
 bool Button::readLevel() { return gpio_get_level(pin_) == 1; }
+
+bool Button::confirmLevel(bool expected) {
+  if (readLevel() != expected) {
+    return false;
+  }
+  for (int i = 0; i < 3; ++i) {
+    vTaskDelay(pdMS_TO_TICKS(10));
+    if (readLevel() != expected) {
+      return false;
+    }
+  }
+  return true;
+}
+
+void Button::waitForLevel(bool expected) {
+  while (!confirmLevel(expected)) {
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
+}
