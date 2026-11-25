@@ -10,4 +10,5 @@ struct JobData {
   uint32_t arg;
   char text[32];
 };
+bool parseCommand(const char *line, JobData *job, int id);
 } // namespace job_scheduler
