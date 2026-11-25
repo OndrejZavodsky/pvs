@@ -26,4 +26,46 @@ bool parseCommand(const char *line, JobData *job, int id) {
   job->text[0] = '\0';
   return true;
 }
+Worker::Worker(int workerId, QueueHandle_t jobQueue, Console *consolePtr) {
+  id = workerId;
+  queue = jobQueue;
+  console = consolePtr;
+
+  xTaskCreate(taskEntry, "worker", 4096, this, 1, NULL);
+}
+
+void Worker::taskEntry(void *param) {
+  Worker *self = (Worker *)param;
+  self->run();
+}
+
+void Worker::run() {
+  JobData job;
+
+  while (true) {
+    xQueueReceive(queue, &job, portMAX_DELAY);
+
+    if (job.type == JobType::PRIME) {
+      if (isPrime(job.arg)) {
+        console->print("worker %d: job %d: %u is prime\r\n", id, job.id,
+                       (unsigned int)job.arg);
+      } else {
+        console->print("worker %d: job %d: %u is not prime\r\n", id, job.id,
+                       (unsigned int)job.arg);
+      }
+    }
+  }
+}
+
+bool Worker::isPrime(uint32_t n) {
+  if (n < 2) {
+    return false;
+  }
+  for (uint32_t i = 2; i <= n / i; i++) {
+    if (n % i == 0) {
+      return false;
+    }
+  }
+  return true;
+}
 } // namespace job_scheduler
