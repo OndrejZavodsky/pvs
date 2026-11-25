@@ -3,7 +3,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include <stddef.h>
-
+namespace job_scheduler {
 class Console {
 public:
   Console();
@@ -16,3 +16,5 @@ public:
 private:
   SemaphoreHandle_t mutex;
 };
+
+} // namespace job_scheduler

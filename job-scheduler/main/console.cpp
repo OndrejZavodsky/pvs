@@ -6,8 +6,8 @@
 #include "driver/usb_serial_jtag.h"
 #include "driver/usb_serial_jtag_vfs.h"
 #include "esp_err.h"
-
-void Console::Console() {
+namespace job_scheduler {
+Console::Console() {
   mutex = xSemaphoreCreateMutex();
 
   setvbuf(stdin, NULL, _IONBF, 0);
@@ -79,3 +79,4 @@ void Console::readLine(char *buffer, size_t size) {
     }
   }
 }
+} // namespace job_scheduler
