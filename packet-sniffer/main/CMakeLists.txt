@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "main.cpp" 
+    SRCS "main.cpp" "ap_list.cpp" "terminal.cpp" "button.cpp"
     INCLUDE_DIRS "."
     PRIV_REQUIRES
         freertos
