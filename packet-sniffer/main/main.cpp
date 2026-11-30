@@ -18,7 +18,6 @@
 using namespace packetSniffer;
 
 static QueueHandle_t jobQueue;
-static TaskHandle_t terminalTaskHandle;
 
 static void initWifi() {
   esp_err_t err = nvs_flash_init();
@@ -174,7 +173,7 @@ extern "C" void app_main() {
   static Button button(jobQueue);
 
   xTaskCreate(managerTask, "manager", 6144, &apList, 1, NULL);
-  xTaskCreate(terminalTask, "terminal", 4096, NULL, 1, &terminalTaskHandle);
+  xTaskCreate(terminalTask, "terminal", 4096, NULL, 1, NULL);
 
   printf("scanner ready, type scan, list or channels\r\n");
 }
