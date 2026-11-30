@@ -14,6 +14,5 @@ enum class JobSource {
 struct Job {
   JobType type;
   JobSource source;
-  int channel;
 };
 } // namespace packetSniffer

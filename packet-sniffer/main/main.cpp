@@ -18,9 +18,9 @@
 using namespace packetSniffer;
 
 static QueueHandle_t jobQueue;
+static TaskHandle_t terminalTaskHandle;
 
 static void initWifi() {
-  // Wi-Fi keeps its settings in NVS flash storage
   esp_err_t err = nvs_flash_init();
   if (err == ESP_ERR_NVS_NO_FREE_PAGES ||
       err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
@@ -121,7 +121,7 @@ static void managerTask(void *param) {
   Job job;
 
   while (true) {
-    xQueueReceive(jobQueue, &job, portMAX_DELAY); // sleeps until a job arrives
+    xQueueReceive(jobQueue, &job, portMAX_DELAY);
 
     switch (job.type) {
     case JobType::Scan:
@@ -137,17 +137,8 @@ static void managerTask(void *param) {
   }
 }
 
-extern "C" void app_main() {
-  static ApList apList;
-
-  terminalInit();
-  initWifi();
-
-  jobQueue = xQueueCreate(8, sizeof(Job));
-  buttonInit(jobQueue);
-  xTaskCreate(managerTask, "manager", 6144, &apList, 1, NULL);
-
-  printf("scanner ready, type scan, list or channels\r\n");
+static void terminalTask(void *param) {
+  (void)param;
 
   char line[64];
   Job job;
@@ -171,4 +162,19 @@ extern "C" void app_main() {
       printf("busy, try again\r\n");
     }
   }
+}
+
+extern "C" void app_main() {
+  static ApList apList;
+
+  terminalInit();
+  initWifi();
+
+  jobQueue = xQueueCreate(8, sizeof(Job));
+  static Button button(jobQueue);
+
+  xTaskCreate(managerTask, "manager", 6144, &apList, 1, NULL);
+  xTaskCreate(terminalTask, "terminal", 4096, NULL, 1, &terminalTaskHandle);
+
+  printf("scanner ready, type scan, list or channels\r\n");
 }
