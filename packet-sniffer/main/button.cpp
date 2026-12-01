@@ -6,8 +6,6 @@
 
 #include "job.hpp"
 
-using namespace packetSniffer;
-
 Button::Button(QueueHandle_t jobQueue) : queue(jobQueue), lastPress(0) {
   gpio_config_t config = {};
   config.pin_bit_mask = 1ULL << PIN;

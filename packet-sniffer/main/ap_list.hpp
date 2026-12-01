@@ -5,8 +5,6 @@
 #include "freertos/semphr.h"
 #include <stdint.h>
 
-namespace packetSniffer {
-
 const int MAX_AP = 20;
 
 struct ApEntry {
@@ -26,5 +24,3 @@ private:
   ApEntry entries[MAX_AP];
   int count;
 };
-
-} // namespace packetSniffer

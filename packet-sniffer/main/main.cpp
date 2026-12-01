@@ -15,8 +15,6 @@
 #include "job.hpp"
 #include "terminal.hpp"
 
-using namespace packetSniffer;
-
 static QueueHandle_t jobQueue;
 
 static void initWifi() {

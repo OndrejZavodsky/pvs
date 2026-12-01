@@ -2,8 +2,6 @@
 
 #include <stdio.h>
 
-namespace packetSniffer {
-
 ApList::ApList() : mutex(xSemaphoreCreateMutex()), count(0) {}
 
 void ApList::replaceAll(const wifi_ap_record_t *records, int newCount) {
@@ -35,5 +33,3 @@ int ApList::getAll(ApEntry *out) {
   xSemaphoreGive(mutex);
   return n;
 }
-
-} // namespace packetSniffer

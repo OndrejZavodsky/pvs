@@ -1,6 +1,5 @@
 #pragma once
 
-namespace packetSniffer {
 enum class JobType {
   Scan,     // scan networks and store them in the list
   List,     // list all the networks
@@ -15,4 +14,3 @@ struct Job {
   JobType type;
   JobSource source;
 };
-} // namespace packetSniffer
