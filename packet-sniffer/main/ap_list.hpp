@@ -8,7 +8,7 @@
 const int MAX_AP = 20;
 
 struct ApEntry {
-  char ssid[33]; // name, empty = hidden
+  char ssid[33];
   int8_t rssi;
   uint8_t channel;
 };

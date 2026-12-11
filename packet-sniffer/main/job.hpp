@@ -1,9 +1,9 @@
 #pragma once
 
 enum class JobType {
-  Scan,     // scan networks and store them in the list
-  List,     // list all the networks
-  Channels, // list all the networks on the channel
+  Scan,
+  List,
+  Channels,
 };
 
 enum class JobSource {
